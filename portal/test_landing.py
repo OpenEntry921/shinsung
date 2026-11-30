@@ -29,16 +29,24 @@ class LandingTests(TestCase):
         response = self.client.get('/')
         self.assertEqual(response.status_code, 200)
         html = response.content.decode()
-        self.assertContains(response, '신사모 첫 모임 ·')
-        self.assertContains(response, 'id="devotion"')
-        self.assertContains(response, 'href="/devotion/hymn-310/">찬송가 310장 「아 하나님의 은혜로」')
-        self.assertContains(response, 'href="/devotion/acts-17-30-31/">사도행전 17:30–31')
-        self.assertContains(response, '성도와 목회자가 함께 교회를 돌보고, 예배와 봉사를 이어갈 수 있도록 마음을 모읍니다.')
+        self.assertContains(response, '<title>신사모</title>')
+        self.assertContains(response, '<section class="hero" id="devotion"')
+        self.assertContains(response, '<h1 id="hero-title">신사모</h1>')
+        self.assertContains(response, '신성커뮤니티교회를 사랑하는 성도 모임')
+        self.assertContains(response, '2026년 11월 29일 첫 모임에서 시작한 대화를, laity.kr에서 이어갑니다. '
+                            '교회의 현재 상황과 주요 기록을 함께 살펴보고, '
+                            '성도와 목회자가 예배와 봉사를 이어갈 수 있도록 마음을 모읍니다.')
+        self.assertContains(response, '2026년 11월 29일', count=1)
+        for retired in ('신사모 첫 모임 ·', '오늘은 교회의', '/devotion/hymn-310/', '/devotion/acts-17-30-31/'):
+            self.assertNotContains(response, retired)
         for anchor, label in (
             ('dashboard', '현재 진행 상황'), ('fundraising', '모금 안내'), ('timeline', '시간순 사건 기록'),
         ):
             self.assertContains(response, f'href="#{anchor}">{label}</a>')
-        self.assertContains(response, 'LAITY · 공동체의 질문')
+        self.assertContains(response, 'aria-label="신사모 홈"')
+        self.assertContains(response, '<footer><p><strong>신사모</strong>')
+        self.assertContains(response, '교인들이 자발적으로 운영하는 독립 사이트')
+        self.assertContains(response, '교회의 공식 홈페이지나 교단의 공식 판단 기관이 아닙니다.')
         self.assertContains(response, '영상 준비 중', count=3)
         self.assertNotContains(response, '<video')
         self.assertNotContains(response, '<source')
@@ -91,7 +99,7 @@ class LandingTests(TestCase):
         self.assertContains(response, '<strong>214명</strong>')
         self.assertContains(response, '<details class="registration-details">')
         self.assertContains(response, '<summary>연도별 등록 현황 보기</summary>')
-        self.assertContains(response, '함께 확인하고 싶은 질문이나 나누고 싶은 자료가 있다면 모임 진행자에게 말씀해 주세요.')
+        self.assertNotContains(response, '모임 진행자에게 말씀해 주세요')
         self.assertContains(response, '11월 26일 기준')
         self.assertContains(response, '2020년 이후 새가족 등록 현황')
         self.assertContains(response, 'datetime="2026-11-26"')
