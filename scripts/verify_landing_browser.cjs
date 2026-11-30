@@ -22,6 +22,13 @@ fs.mkdirSync(artifacts, { recursive: true });
       page.on('response', r => { if (r.status() >= 400 && !r.url().endsWith('/favicon.ico')) failures.push([r.status(), r.url()]); });
       await page.goto(base + '/');
       await page.evaluate(() => document.fonts.ready);
+      assert.equal(await page.title(), '신사모');
+      assert.equal(await page.getByRole('heading', { level: 1, name: '신사모', exact: true }).isVisible(), true);
+      assert.equal(await page.getByText('신성커뮤니티교회를 사랑하는 성도 모임', { exact: true }).isVisible(), true);
+      assert.match(await page.locator('.hero-description').innerText(), /^2026년 11월 29일 첫 모임에서 시작한 대화를, laity.kr에서 이어갑니다\./);
+      assert.equal(await page.getByRole('link', { name: '신사모 홈' }).isVisible(), true);
+      assert.equal(await page.locator('footer strong').innerText(), '신사모');
+      assert.equal(await page.locator('main a[href^="/devotion/"]').count(), 0);
       assert.equal(await page.locator('.business-number-card').count(), 0);
       assert.equal(await page.locator('#business-number-check').count(), 0);
       assert.equal(await page.locator('a[href*="business-number-evidence"]').count(), 0);
@@ -31,7 +38,7 @@ fs.mkdirSync(artifacts, { recursive: true });
       const graph = chart.locator('.registration-details');
       assert.equal(await graph.getAttribute('open'), null);
       assert.equal(await graph.locator('.registration-bars').isVisible(), false);
-      assert.equal(await chart.locator('.registration-participation').isVisible(), true);
+      assert.equal(await chart.getByText(/모임 진행자에게 말씀해 주세요/).count(), 0);
       await graph.locator('summary').focus();
       await page.keyboard.press('Enter');
       assert.equal(await graph.locator('.registration-bars').isVisible(), true);
@@ -69,6 +76,17 @@ fs.mkdirSync(artifacts, { recursive: true });
         if (hash.endsWith('details')) assert.equal(await page.locator('#' + hash).getAttribute('open'), '');
       }
       await page.goto(base + '/');
+      for (const resource of ['hymn-310', 'acts-17-30-31']) {
+        const response = await page.goto(base + '/devotion/' + resource + '/');
+        assert.equal(response.status(), 200);
+        assert.match(await page.title(), /신사모/);
+        await page.getByRole('link', { name: '홈으로 돌아가기' }).click();
+        assert.equal(page.url(), base + '/#devotion');
+        assert.equal(await page.locator('#devotion h1').innerText(), '신사모');
+        assert.equal(await page.locator('#hero-title').evaluate(
+          title => title.getBoundingClientRect().top >= 0 && title.getBoundingClientRect().bottom <= innerHeight
+        ), true);
+      }
       const related = page.locator('.issue-row .related-records summary').first();
       await related.focus(); await page.keyboard.press('Enter');
       const detailLink = page.locator('.issue-row .related-records a').first();
