@@ -1,6 +1,7 @@
 import os
 from pathlib import Path
 from django.core.exceptions import ImproperlyConfigured
+from .database import database_settings
 BASE_DIR = Path(__file__).resolve().parent.parent
 APP_MODE = os.environ.get('APP_MODE', 'production')
 DEV = APP_MODE == 'development'
@@ -22,7 +23,7 @@ TEMPLATES = [{'BACKEND':'django.template.backends.django.DjangoTemplates','DIRS'
 WSGI_APPLICATION = 'config.wsgi.application'
 DATA_DIR = Path(os.environ.get('DATA_DIR', BASE_DIR / 'runtime'))
 DATA_DIR.mkdir(mode=0o700, parents=True, exist_ok=True)
-DATABASES = {'default':{'ENGINE':'django.db.backends.sqlite3','NAME':DATA_DIR/'portal.sqlite3','OPTIONS':{'timeout':30}}}
+DATABASES = {'default': database_settings(os.environ.get('DATABASE_URL', ''), DATA_DIR, development=DEV)}
 MEDIA_ROOT = DATA_DIR/'private'
 STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR/'runtime/static'
