@@ -26,7 +26,7 @@ VERIFY_ERROR = '인증번호를 확인할 수 없습니다. 다시 입력하거�
 
 
 def eligible(member):
-    return bool(member and member.synthetic == settings.DEV and member_approved(member)
+    return bool(member and member.synthetic == settings.DEV and member_approved(member, for_board=True)
                 and Member.objects.filter(active=True, phone=member.phone).count() == 1)
 
 

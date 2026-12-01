@@ -1,9 +1,2 @@
 {% extends 'portal/form.html' %}
-{% block form_guidance %}
-<p class="notice">명부에 등록된 실명이 인증된 교인에게 표시됩니다</p>
-<ul>
-  <li>상대를 존중하고, 사람에 대한 비난보다 확인하고 싶은 사안에 집중해 주세요.</li>
-  <li>확인된 사실과 개인의 의견을 구분해 주세요.</li>
-  <li>다른 사람의 전화번호와 비공개 자료를 올리지 말아 주세요.</li>
-</ul>
-{% endblock %}
+{% block form_guidance %}{% include 'portal/board_guidance.html' %}{% endblock %}

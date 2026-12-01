@@ -4,6 +4,7 @@ from django.middleware.csrf import rotate_token
 from django.shortcuts import render, redirect, get_object_or_404
 from django.http import HttpResponse, HttpResponseForbidden, JsonResponse, FileResponse
 from django.views.decorators.http import require_POST
+from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
@@ -99,13 +100,74 @@ def documents(request,pk,kind):
     return FileResponse(file.open('rb'),as_attachment=True,filename=f'document-{doc.pk}.{extension}',content_type=mime)
 
 def posts(request):
-    qs=Post.objects.filter(hidden=False,deleted_at=None).order_by('-created_at')
+    qs=Post.objects.filter(hidden=False,deleted_at=None).select_related('member').order_by('-created_at', '-pk')
     q=request.GET.get('q','')[:200]
     if q: qs=qs.filter(Q(title__icontains=q)|Q(body__icontains=q))
-    return render(request,'portal/posts.html',{'posts':qs,'q':q})
+    return render(request,'portal/posts.html',{'posts': Paginator(qs, 20).get_page(request.GET.get('page')), 'q': q})
 def post_detail(request,pk):
     post=get_object_or_404(Post,pk=pk,hidden=False,deleted_at=None)
-    return render(request,'portal/post.html',{'post':post})
+    return render(request,'portal/post.html',{'post': post, 'comments': post.comments.filter(hidden=False, deleted_at=None),
+                        'comment_form': PostCommentForm()})
+
+
+class PostCommentForm(ModelForm):
+    class Meta:
+        model = PostComment
+        fields = ['body']
+        labels = {'body': '댓글'}
+
+    def clean_body(self):
+        body = self.cleaned_data['body'].strip()
+        if len(body) > 2000:
+            from django.core.exceptions import ValidationError
+            raise ValidationError('댓글은 2000자까지 입력할 수 있습니다.')
+        return body
+
+
+@require_POST
+def post_comment_create(request, pk):
+    post = get_object_or_404(Post, pk=pk, hidden=False, deleted_at=None)
+    form = PostCommentForm(request.POST)
+    if not form.is_valid():
+        return render(request, 'portal/post.html', {
+            'post': post, 'comments': post.comments.filter(hidden=False, deleted_at=None),
+            'comment_form': form,
+        }, status=400)
+    if not limit('post-comment:' + str(request.member.pk), 20, 3600):
+        return HttpResponse('작성 요청이 너무 많습니다.', status=429)
+    comment = form.save(commit=False)
+    comment.post = post
+    comment.member = request.member
+    comment.author_name = request.member.name
+    comment.save()
+    return redirect('post', pk=pk)
+
+
+def owned_post_comment(request, pk, comment_pk):
+    return get_object_or_404(
+        PostComment, pk=comment_pk, post_id=pk, member=request.member,
+        hidden=False, deleted_at=None, post__hidden=False, post__deleted_at=None,
+    )
+
+
+def post_comment_edit(request, pk, comment_pk):
+    comment = owned_post_comment(request, pk, comment_pk)
+    form = PostCommentForm(request.POST if request.method == 'POST' else None, instance=comment)
+    if request.method == 'POST' and form.is_valid():
+        PostComment.objects.filter(pk=comment.pk, hidden=False, deleted_at=None,
+                                   post__hidden=False, post__deleted_at=None).update(
+            body=form.cleaned_data['body'], updated_at=timezone.now())
+        return redirect('post', pk=pk)
+    return render(request, 'portal/post_form.html', {'form': form, 'title': '댓글 수정'})
+
+
+@require_POST
+def post_comment_delete(request, pk, comment_pk):
+    comment = owned_post_comment(request, pk, comment_pk)
+    PostComment.objects.filter(pk=comment.pk, deleted_at=None).update(deleted_at=timezone.now())
+    return redirect('post', pk=pk)
+
+
 class PostForm(ModelForm):
     class Meta: model=Post; fields=['title','body','case','reading_key']; labels={'title':'제목','body':'내용','case':'관련 사건'}
     def __init__(self,*args,**kwargs):
