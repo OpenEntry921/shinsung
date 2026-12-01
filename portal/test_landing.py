@@ -2,14 +2,11 @@
 import hashlib
 from unittest.mock import patch
 from django.conf import settings
-from datetime import date, timedelta
 from html.parser import HTMLParser
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from django.test import TestCase, override_settings
-from django.utils import timezone
 from .landing import VIDEOS
-from .models import ProgressRecord
 from .reading_registry import reading_entries
 
 
@@ -40,7 +37,7 @@ class LandingTests(TestCase):
         for retired in ('신사모 첫 모임 ·', '오늘은 교회의', '/devotion/hymn-310/', '/devotion/acts-17-30-31/'):
             self.assertNotContains(response, retired)
         for anchor, label in (
-            ('dashboard', '현재 진행 상황'), ('fundraising', '모금 안내'), ('timeline', '시간순 사건 기록'),
+            ('fundraising', '모금 안내'), ('timeline', '시간순 사건 기록'),
         ):
             self.assertContains(response, f'href="#{anchor}">{label}</a>')
         self.assertContains(response, 'aria-label="신사모 홈"')
@@ -54,14 +51,16 @@ class LandingTests(TestCase):
             self.assertNotIn(private, html)
         self.assertEqual(response['X-Robots-Tag'], 'noindex, nofollow')
         self.assertIn("default-src 'self'", response['Content-Security-Policy'])
-        for anchor in ('videos', 'issues', 'timeline', 'dashboard', 'roadmap', 'progress-details', 'roadmap-details'):
+        for anchor in ('videos', 'issues', 'timeline', 'conversation'):
             self.assertEqual(html.count(f'id="{anchor}"'), 1)
-        order = ('hero-title', 'issues', 'registration-title', 'videos', 'dashboard', 'fundraising', 'timeline')
+        order = ('hero-title', 'issues', 'registration-title', 'videos', 'fundraising', 'timeline', 'conversation')
         positions = [html.index(f'id="{anchor}"') for anchor in order]
         self.assertEqual(positions, sorted(positions))
         self.assertContains(response, 'class="issue-row"', count=5)
-        self.assertIn('<details id="progress-details" class="full-details">', html)
-        self.assertIn('<details id="roadmap-details" class="full-details">', html)
+        for retired in ('공동 상황판', '회복을 향한 과정', '해결 절차 로드맵', '현재 진행 상황', '/#dashboard'):
+            self.assertNotContains(response, retired)
+        self.assertContains(response, '신사모 대화마당')
+        self.assertContains(response, '현재 이용 준비 중입니다')
         parser = Links(); parser.feed(html)
         self.assertEqual(parser.links, [f'/cases/material/{e["key"]}/' for e in reading_entries()])
         self.assertEqual(len(set(parser.links)), 72)
@@ -154,31 +153,8 @@ class LandingTests(TestCase):
         self.assertContains(response, '영상 준비 중', count=3)
         self.assertNotContains(response, '<video')
 
-    def test_three_recent_published_changes_sorted_by_real_modified_time(self):
-        now = timezone.now()
-        records = []
-        for i in range(4):
-            record = ProgressRecord.objects.create(category='issue', title=f'공개 검증 기록 {i}',
-                public_text=f'가상 기록 {i}', basis_on=date(2026, 10, 1),
-                reading_key='T05', status='review', published=True)
-            ProgressRecord.objects.filter(pk=record.pk).update(updated_at=now + timedelta(minutes=i))
-            records.append(record)
-        ProgressRecord.objects.create(category='update', title='비공개 검증 기록',
-            public_text='노출 금지', basis_on=date(2026, 11, 1), published=False)
+    def test_related_links_are_grounded_in_existing_records(self):
         response = self.client.get('/')
-        recent = response.context['recent_records']
-        self.assertEqual([r['title'] for r in recent], [r.title for r in reversed(records[1:])])
-        self.assertContains(response, 'data-recent-record=', count=3)
-        self.assertNotContains(response, '비공개 검증 기록')
-        self.assertContains(response, 'id="dashboard-full"')
-        self.assertContains(response, 'id="roadmap-full"')
-        self.assertEqual(ProgressRecord.objects.count(), 5)
-
-    def test_defaults_and_related_links_are_grounded_in_existing_records(self):
-        response = self.client.get('/')
-        for record in response.context['recent_records']:
-            self.assertTrue(record['is_default'])
-            self.assertLessEqual(record['basis_on'], date(2026, 11, 4))
         # Linking real media must preserve the existing related-record mapping.
         self.assertEqual([e['key'] for e in response.context['home_videos'][2]['related']], ['T05', 'T18', 'T63'])
         for group in [*response.context['home_videos'], *response.context['home_issues']]:
@@ -186,7 +162,6 @@ class LandingTests(TestCase):
                 target = self.client.get(f'/cases/material/{entry["key"]}/')
                 self.assertEqual(target.status_code, 200)
                 self.assertContains(target, entry['key'])
-        self.assertEqual(ProgressRecord.objects.count(), 0)
 
     def test_three_real_videos_preserve_uploads_and_activate_the_right_cards(self):
         expected = (

@@ -54,26 +54,30 @@ fs.mkdirSync(artifacts, { recursive: true });
       assert.equal(await page.locator('.pending-label').count(), ready ? 0 : 3);
       assert.equal(await page.locator('video').count(), ready ? 3 : 0);
       assert.equal(await page.locator('a[href^="/prepare"],a[href^="/login"],a[href^="/apply"],input').count(), 0);
-      assert.equal(await page.locator('[data-recent-record]').count(), 3);
-      assert.equal(await page.locator('#progress-details').getAttribute('open'), null);
-      assert.equal(await page.locator('#roadmap-details').getAttribute('open'), null);
+      assert.equal(await page.locator('#dashboard, #roadmap, #progress-details, #roadmap-details').count(), 0);
+      const lastSection = page.locator('main > section').last();
+      assert.equal(await lastSection.getAttribute('id'), 'conversation');
+      assert.equal(await lastSection.getByRole('heading', { name: '신사모 대화마당' }).isVisible(), true);
+      assert.equal(await lastSection.getByText('현재 이용 준비 중입니다').isVisible(), true);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
       assert.equal(mediaRequests.length, 0, 'preload=none must avoid initial video downloads');
       await page.screenshot({ path: path.join(artifacts, `${width}-${ready ? 'ready' : 'pending'}-first.png`) });
       await page.screenshot({ path: path.join(artifacts, `${width}-${ready ? 'ready' : 'pending'}-full.png`), fullPage: true });
       const initialMediaRequests = mediaRequests.length;
       const shortcuts = page.locator('.hero-actions');
-      for (const [label, hash] of [['현재 진행 상황', 'dashboard'], ['모금 안내', 'fundraising'], ['시간순 사건 기록', 'timeline']]) {
+      for (const [label, hash] of [['모금 안내', 'fundraising'], ['시간순 사건 기록', 'timeline']]) {
         await shortcuts.getByRole('link', { name: label, exact: true }).click();
         assert.equal(new URL(page.url()).hash, '#' + hash);
         assert.equal(await page.locator('#' + hash).isVisible(), true);
       }
       await page.goBack();
       assert.equal(new URL(page.url()).hash, '#fundraising');
-      for (const hash of ['dashboard', 'roadmap', 'timeline', 'progress-details', 'roadmap-details']) {
+      for (const hash of ['dashboard', 'roadmap', 'progress-details', 'roadmap-details', 'dashboard-full', 'roadmap-full']) {
         await page.goto(base + '/#' + hash);
-        assert.equal(await page.locator('#' + hash).isVisible(), true);
-        if (hash.endsWith('details')) assert.equal(await page.locator('#' + hash).getAttribute('open'), '');
+        await page.waitForURL(base + '/#timeline');
+        assert.equal(await page.locator('#timeline').evaluate(
+          heading => heading.getBoundingClientRect().top >= 0 && heading.getBoundingClientRect().bottom <= innerHeight
+        ), true);
       }
       await page.goto(base + '/');
       for (const resource of ['hymn-310', 'acts-17-30-31']) {

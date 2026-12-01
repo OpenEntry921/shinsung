@@ -43,17 +43,16 @@ class DashboardTests(TestCase):
         record=ProgressRecord(category='request',title='가상',public_text='가상',basis_on=date(2026,11,4),status='delivered')
         with self.assertRaises(ValidationError):record.full_clean()
         record.recipient='가상 수신 기관';record.delivered_on=date(2026,11,5);record.full_clean()
-    def test_protected_page_escapes_operator_records_and_shows_distinct_statuses(self):
+    def test_home_excludes_operator_records_for_members(self):
         self.assertEqual(self.client.get('/').status_code,200)
         member=Member.objects.create(name='가상 상황판 검증',phone='01000000000',synthetic=True)
         member_session(self.client,member)
         record=ProgressRecord.objects.create(category='update',title='<script>fake()</script>',public_text='가상 공지',reading_key='T69',basis_on=date(2026,11,5),status='review',published=True)
         response=self.client.get('/');html=response.content.decode()
         self.assertEqual(response.status_code,200)
-        self.assertTrue('&lt;script&gt;fake()&lt;/script&gt;' in html)
-        self.assertFalse('<script>fake()</script>' in html)
-        for label in ('자료 기준일','화면 편집일','미전달','회신 자료 확인 필요','공동 확인 과제'):self.assertIn(label,html)
-        self.assertNotIn('아직 등록된 진행 기록이 없습니다',html)
+        self.assertNotIn('fake()', html)
+        self.assertNotIn('공동 상황판', html)
+        self.assertTrue(ProgressRecord.objects.filter(pk=record.pk).exists())
         self.assertEqual(CaseComment.objects.count(),0)
 
     def test_community_tasks_replaces_meeting_default_without_touching_operator_text(self):

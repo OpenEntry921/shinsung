@@ -22,7 +22,7 @@ class DemoActivationTests(TestCase):
         self.assertEqual(Audit.objects.filter(action='synthetic_login_enable').count(),1)
         self.assertEqual(AccessApplication.objects.count(),0)
         self.assertRedirects(self.client.post('/login/',{'name':'가상교인','phone':'01000000000'}),'/',fetch_redirect_response=False)
-        self.assertContains(self.client.get('/'),'공동 상황판')
+        self.assertContains(self.client.get('/'),'신사모 대화마당')
         self.assertNotIn('member_id', self.client.session)
         self.assertNotContains(self.client.get('/cases/material/E01/'),'가상 기존 의견')
 
