@@ -16,19 +16,34 @@ def limit(key, maximum, seconds):
         if bucket.count >= maximum: return False
         bucket.count += 1; bucket.save(); return True
 
-def send_sms(member, code):
+def send_sms(member, code, *, report_failure=None):
+    def failed(stage):
+        if report_failure is not None:
+            report_failure(stage)
+        return False
+
     if settings.DEV:
-        if not member.synthetic: return False
+        if not member.synthetic: return failed('development_recipient_invalid')
         # Synthetic-only development delivery; never exposed in production.
         return True
-    if not all((settings.SMS_API_KEY,settings.SMS_API_SECRET,settings.SMS_SENDER)): return False
+    if not all((settings.SMS_API_KEY,settings.SMS_API_SECRET,settings.SMS_SENDER)): return failed('configuration_missing')
     date=timezone.now().isoformat(); salt=secrets.token_hex(16)
     signature=hmac.new(settings.SMS_API_SECRET.encode(),(date+salt).encode(),hashlib.sha256).hexdigest()
     try:
         r=requests.post('https://api.solapi.com/messages/v4/send',headers={'Authorization':f'HMAC-SHA256 apiKey={settings.SMS_API_KEY}, date={date}, salt={salt}, signature={signature}'},json={'message':{'to':member.phone,'from':settings.SMS_SENDER,'text':f'[교인 전용 안내] 인증번호 {code} (5분 이내). 타인에게 전달하지 마세요.'}},timeout=10)
-        return r.status_code in (200, 201) and str(r.json().get('statusCode')) == '2000'
-    except (requests.RequestException, ValueError, AttributeError):
-        return False
+    except requests.RequestException:
+        return failed('provider_transport_error')
+    if r.status_code not in (200, 201):
+        return failed('provider_http_rejected')
+    try:
+        result = r.json()
+    except ValueError:
+        return failed('provider_response_invalid')
+    if not isinstance(result, dict) or 'statusCode' not in result:
+        return failed('provider_response_invalid')
+    if str(result['statusCode']) != '2000':
+        return failed('provider_message_rejected')
+    return True
 
 def valid_totp(code, username):
     secret=settings.ADMIN_MFA_SECRETS.get(username,'')

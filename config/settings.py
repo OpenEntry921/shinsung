@@ -65,3 +65,16 @@ APPLICATION_RETENTION = os.environ.get('APPLICATION_RETENTION', '')
 CHURCH_RECIPIENT = os.environ.get('CHURCH_RECIPIENT', '')
 CHURCH_CONTACT = os.environ.get('CHURCH_CONTACT', '')
 CHURCH_RETENTION = os.environ.get('CHURCH_RETENTION', '')
+
+# Restricted operations logs contain only timestamps and fixed outcome labels.
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {'board_sms': {'format': '{asctime} {message}', 'style': '{', 'datefmt': '%Y-%m-%dT%H:%M:%S%z'}},
+    'handlers': {'board_sms': {
+        'class': 'logging.StreamHandler', 'formatter': 'board_sms',
+    }},
+    'loggers': {'portal.board_sms': {
+        'handlers': ['board_sms'], 'level': 'INFO', 'propagate': False,
+    }},
+}

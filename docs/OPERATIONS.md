@@ -98,3 +98,52 @@ python manage.py migrate --noinput
 검토·머지·배포는 사용자가 별도로 수행합니다. 백업 확보 및 운영 저장 방식 확인 후 기존 시작 스크립트의 `migrate --noinput`이 추가 마이그레이션 `0010_member_discussions`를 적용합니다. 사건 등록 명령, DB 초기화, 포트 변경은 필요 없습니다. 운영에서 영구 저장이 확인되지 않았다면 재배포로 명부·게시글·댓글이 사라질 위험이 남습니다. 이 PR은 저장소나 외부 DB를 새로 만들지 않으며 Cloudtype 보존 문제를 해결했다고 주장하지 않습니다.
 
 보유기간 정리 시 삭제 의견 본문·작성자 표기는 30일 후 제거하고 수정·관리자 이력은 90일 기준으로 정리합니다. `purge_private`를 기존 일일 작업에 포함하세요. 로컬 동일 디렉터리 재시작 테스트는 실제 Cloudtype 영구 디스크·재배포 보존 검증과 구별합니다.
+
+## 대화마당 문자 미수신 점검
+
+Cloudtype의 적용된 배포 커밋과 서비스의 디스크 연결 상태를 먼저 확인합니다. 기존 서비스의 터미널에서 다음 명령을 실행하면 경로·건수·설정 유무만 표시합니다. DB 파일이 없으면 조회를 중단합니다.
+
+```sh
+python manage.py shell -c '
+from pathlib import Path
+from django.conf import settings
+from django.contrib.auth import get_user_model
+from portal.access import member_approved
+from portal.board_auth import eligible
+from portal.models import Member, Post, PostComment
+db = Path(settings.DATABASES["default"]["NAME"])
+print("DB:", db)
+if not db.is_file():
+    raise SystemExit("DB 파일 없음")
+members = Member.objects.filter(synthetic=False)
+print("실제 교인:", members.count(), "활성:", members.filter(active=True).count())
+active = members.filter(active=True)
+print("유효 승인 보유 교인:", sum(member_approved(m, for_board=True) for m in active.iterator()))
+print("인증 대상 교인:", sum(eligible(m) for m in active.iterator()))
+print("게시글:", Post.objects.count(), "게시판 댓글:", PostComment.objects.count())
+staff = get_user_model().objects.filter(is_active=True, is_staff=True)
+print("활성 관리자:", staff.count())
+print("추가 인증 설정이 있는 활성 관리자:", staff.filter(username__in=settings.ADMIN_MFA_SECRETS.keys()).count())
+for name in ("SMS_API_KEY", "SMS_API_SECRET", "SMS_SENDER", "OPERATOR_NAME", "OPERATOR_CONTACT", "APPLICATION_RETENTION"):
+    print(name, "설정됨" if str(getattr(settings, name, "")).strip() else "누락")
+'
+```
+
+`findmnt -T /data`를 사용할 수 있으면 실제 DB 경로의 상위 디렉터리에 대해 실행하고, 마운트 대상과 Cloudtype 서비스에서 연결된 디스크를 함께 확인합니다. 컨테이너 루트 파일시스템만 표시되면 영구 볼륨 연결이 확인되지 않은 상태입니다. 연결 방법이 화면에서 확인되지 않으면 Cloudtype 지원에 현재 Dockerfile 서비스의 영구 볼륨 지원, 기존 컨테이너에서 비공개 백업을 반출하는 방법, 동일 경로에 연결할 때의 데이터 보존 방법을 확인합니다. 승인된 전환 전에는 컨테이너를 교체하지 않습니다. 기존 비공개 백업은 운영 DB와 분리된 빈 데이터 디렉터리에 먼저 복구해 검증합니다.
+
+원본 엑셀을 보존하고 본인 행만 담은 사본을 만듭니다. 시트는 `교인명부`, B2는 `이름`, C2는 `전화번호`, 데이터는 3행부터이며 전화번호는 문자열로 저장합니다. 관리자 로그인과 추가 인증을 거쳐 `/roster/`에서 **미리 검증 → 본인 행의 신규 명부 기록 추가 또는 기존 ID 유지 → 선택한 행 반영** 순서로 진행합니다. 이후 `/admin/portal/accessapplication/add/`에서 교인 ID를 선택하고 실제 두 종류의 동의 시각과 근거, 명부 대조, 별도 본인 확인 기록을 입력한 뒤 승인합니다. 가입 확인 관리자 역할의 승인 추가 권한은 `bootstrap_roles`에서 설정합니다.
+
+운영자가 본인 번호로 직접 요청한 시각에 Cloudtype 실행 로그에서 `board_sms stage=`를 찾습니다. 이 로그의 열람 권한은 운영자에게 한정합니다.
+
+| 단계 | 확인할 내용 |
+| --- | --- |
+| `configuration_missing` | 운영자 안내 및 SOLAPI 설정 유무 |
+| `roster_no_match`, `roster_shared_number`, `approval_required` | 활성 명부, 번호 중복, 유효한 승인 |
+| `rate_limited` | 재요청 간격과 이전 시도 |
+| `provider_http_rejected`, `provider_message_rejected` | SOLAPI 발송 권한, 승인 발신번호, 아웃바운드 IP 제한, 공급자 발송 내역 |
+| `provider_transport_error`, `provider_response_invalid` | SOLAPI 연결 또는 응답 형식 |
+| `challenge_ready` | 운영 모드에서 SOLAPI 접수 및 코드 사용 가능 상태입니다. 최종 수신 여부는 SOLAPI 발송 내역에서 확인합니다. |
+| `database_unavailable`, `challenge_replaced` | DB 상태와 요청 중복 |
+| `input_invalid`, `request_not_acknowledged` | 입력 형식, 안내 확인, 브라우저 세션 |
+
+`board_sms` 행이 없다면 진단 코드가 배포됐는지와 서버가 인증 POST를 처리했는지부터 확인합니다. 실제 문자를 받은 뒤 같은 브라우저에서 5분 내 코드를 입력하고 테스트 글을 작성합니다.
