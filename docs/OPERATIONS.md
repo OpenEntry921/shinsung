@@ -147,3 +147,11 @@ for name in ("SMS_API_KEY", "SMS_API_SECRET", "SMS_SENDER", "OPERATOR_NAME", "OP
 | `input_invalid`, `request_not_acknowledged` | 입력 형식, 안내 확인, 브라우저 세션 |
 
 `board_sms` 행이 없다면 진단 코드가 배포됐는지와 서버가 인증 POST를 처리했는지부터 확인합니다. 실제 문자를 받은 뒤 같은 브라우저에서 5분 내 코드를 입력하고 테스트 글을 작성합니다.
+
+## Neon PostgreSQL 연결
+
+`DATABASE_URL`을 설정하면 Django는 PostgreSQL을 사용합니다. 비워 두면 기존 SQLite를 사용합니다. Neon의 Connect 화면에서 `postgresql://`부터 시작하는 URL 전체를 복사하고 Cloudtype의 비공개 환경변수에 입력합니다. Neon이 제공하는 TLS 옵션을 유지합니다. 현재 단일 웹 워커와 초기 마이그레이션에는 Connect에서 연결 풀링을 끈 직접 연결 주소를 사용할 수 있습니다.
+
+전환 전에 현재 SQLite와 비공개 파일을 점검하고 보존할 자료를 외부 비공개 저장소에 백업합니다. 빈 Neon DB에서 배포 시작 스크립트는 스키마와 기본 역할을 생성합니다. 기존 SQLite의 계정, 명부, 승인, 게시글 및 댓글을 자동으로 옮기지는 않습니다. 기존 데이터가 필요하면 별도 환경에서 이관과 건수 대조를 검증한 뒤 운영을 전환합니다. `backup_private`와 `restore_private`는 SQLite 전용입니다. Neon 데이터는 PostgreSQL 백업 절차를 사용합니다.
+
+별도 환경에서 가상 명부로 인증·글·댓글을 확인하고 웹 프로세스를 재시작한 뒤 같은 PostgreSQL 데이터를 읽을 수 있는지 검증합니다. 싱가포르 리전의 실제 명부 이용은 국외 이전 요건을 확인한 뒤 진행합니다. `/data/private`에 저장되는 비공개 업로드 파일은 별도 영구 저장이 필요합니다.

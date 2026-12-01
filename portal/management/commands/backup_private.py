@@ -6,6 +6,8 @@ class Command(BaseCommand):
     help='Backup while the app is stopped; output must be private, outside repository.'
     def add_arguments(self,parser): parser.add_argument('destination')
     def handle(self,*args,**options):
+        if settings.DATABASES['default']['ENGINE'] != 'django.db.backends.sqlite3':
+            raise CommandError('이 명령은 SQLite 전용입니다. PostgreSQL 백업·복원 절차를 사용하세요.')
         dest=Path(options['destination']).resolve()
         if dest==settings.BASE_DIR or settings.BASE_DIR in dest.parents or dest.exists(): raise CommandError('저장소 밖의 새 비공개 디렉터리를 지정하세요.')
         dest.mkdir(parents=True,mode=0o700)
