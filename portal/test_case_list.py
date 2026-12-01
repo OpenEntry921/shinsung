@@ -26,7 +26,7 @@ class DirectHTMLReadingTests(TestCase):
         self.assertEqual(archive.count('class="timeline-card"'),30)
         self.assertIn('의견 1개',archive)
         self.assertEqual(html.count('아직 등록된 진행 기록이 없습니다'),0)
-        self.assertEqual(html.count('진행 상태 등록 전'),5)
+        self.assertNotIn('진행 상태 등록 전', html)
     def test_legacy_and_invalid_links(self):
         for i in (1,30):
             self.assertRedirects(self.client.get(f'/cases/{i}/'),f'/cases/material/E{i:02}/',fetch_redirect_response=False)
