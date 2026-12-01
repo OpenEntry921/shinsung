@@ -1,5 +1,7 @@
 from datetime import timedelta
-from unittest.mock import patch
+from unittest.mock import Mock, patch
+
+import requests
 
 from django.test import Client, TestCase, override_settings
 from django.utils import timezone
@@ -41,6 +43,42 @@ class BoardAuthenticationTests(TestCase):
         self.assertRedirects(self.request_code(), VERIFY)
         self.sender.assert_called_once()
         self.assertRedirects(self.client.post(VERIFY, {'code': self.code()}), '/posts/')
+
+    def test_diagnostics_leave_response_generic_and_omit_identity(self):
+        with self.assertLogs('portal.board_sms', level='INFO') as logs:
+            self.assertRedirects(self.request_code(), VERIFY)
+            self.assertRedirects(self.request_code(), VERIFY)
+        self.assertEqual(logs.output, [
+            'INFO:portal.board_sms:board_sms stage=challenge_ready',
+            'INFO:portal.board_sms:board_sms stage=rate_limited',
+        ])
+        RateBucket.objects.all().delete()
+        with self.assertLogs('portal.board_sms', level='INFO') as logs:
+            self.assertRedirects(self.request_code(name='불일치'), VERIFY)
+        self.assertEqual(logs.output, ['INFO:portal.board_sms:board_sms stage=roster_no_match'])
+
+    @override_settings(DEV=False, SMS_API_KEY='test-key', SMS_API_SECRET='test-secret',
+                       SMS_SENDER='01000000000')
+    def test_provider_failures_log_only_the_stage_and_codes_stay_unusable(self):
+        from .security import send_sms
+
+        Member.objects.filter(pk=self.member.pk).update(synthetic=False)
+        self.sender.side_effect = send_sms
+        outcomes = (
+            (Mock(status_code=403), None, 'provider_http_rejected'),
+            (Mock(status_code=200, **{'json.return_value': {'statusCode': '9999'}}), None, 'provider_message_rejected'),
+            (Mock(status_code=200, **{'json.side_effect': requests.exceptions.JSONDecodeError('bad', 'x', 0)}),
+             None, 'provider_response_invalid'),
+            (None, requests.Timeout('synthetic error details'), 'provider_transport_error'),
+        )
+        for response, exception, stage in outcomes:
+            with self.subTest(stage=stage):
+                RateBucket.objects.all().delete()
+                with patch('portal.security.requests.post', return_value=response, side_effect=exception):
+                    with self.assertLogs('portal.board_sms', level='INFO') as logs:
+                        self.assertRedirects(self.request_code(), VERIFY)
+                self.assertEqual(logs.output, [f'INFO:portal.board_sms:board_sms stage={stage}'])
+                self.assertFalse(Challenge.objects.filter(used=False).exists())
 
     def test_home_to_real_name_post_and_logout(self):
         self.assertContains(self.client.get('/'), f'href="{LOGIN}"')

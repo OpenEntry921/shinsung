@@ -1,5 +1,6 @@
 """SMS authentication scoped to the members' question board."""
 
+import logging
 import re
 import secrets
 from datetime import timedelta
@@ -25,9 +26,25 @@ MAX_ATTEMPTS = 5
 VERIFY_ERROR = '인증번호를 확인할 수 없습니다. 다시 입력하거나 새 번호를 요청해 주세요.'
 
 
+logger = logging.getLogger('portal.board_sms')
+
+
+def record_stage(stage):
+    logger.info('board_sms stage=%s', stage)
+
+
+def eligibility_failure(member):
+    if not member or member.synthetic != settings.DEV:
+        return 'roster_no_match'
+    if Member.objects.filter(active=True, phone=member.phone).count() != 1:
+        return 'roster_shared_number'
+    if not member_approved(member, for_board=True):
+        return 'approval_required'
+    return None
+
+
 def eligible(member):
-    return bool(member and member.synthetic == settings.DEV and member_approved(member, for_board=True)
-                and Member.objects.filter(active=True, phone=member.phone).count() == 1)
+    return eligibility_failure(member) is None
 
 
 def configured():
@@ -60,6 +77,7 @@ def issue(request, browser):
     name = request.POST.get('name', '').strip()
     number = phone(request.POST.get('phone', ''))
     if not (0 < len(name) <= 80 and re.fullmatch(r'010[0-9]{8}', number)):
+        record_stage('input_invalid')
         return
     ip = request.META.get('REMOTE_ADDR', '')
     try:
@@ -67,14 +85,18 @@ def issue(request, browser):
                 and limit(f'board-sms-browser:{browser}', 1, 60)
                 and limit(f'board-sms-number:{number}', 1, 60)
                 and limit(f'board-sms-hour:{number}', 5, 3600)):
+            record_stage('rate_limited')
             return
         # Invalidate the previous code before looking up or sending a replacement.
         previous = Challenge.objects.filter(board_browser=browser)
         previous.update(used=True)
         if not configured():
+            record_stage('configuration_missing')
             return
         member = Member.objects.filter(name=name, phone=number, active=True).first()
-        if not eligible(member):
+        failure = eligibility_failure(member)
+        if failure:
+            record_stage(failure)
             return
         code = f'{secrets.randbelow(1_000_000):06d}'
         proof = digest(browser, code)
@@ -85,10 +107,12 @@ def issue(request, browser):
             member=member, version=member.session_version, digest=proof,
             expires_at=timezone.now() + CODE_TTL, attempts=0, used=True,
         ))
-        if send_sms(member, code):
-            Challenge.objects.filter(pk=challenge.pk, digest=proof).update(used=False)
+        if send_sms(member, code, report_failure=record_stage):
+            updated = Challenge.objects.filter(pk=challenge.pk, digest=proof).update(used=False)
+            record_stage('challenge_ready' if updated else 'challenge_replaced')
     except OperationalError:
         # SQLite can reject concurrent writes. Leave the request unauthenticated.
+        record_stage('database_unavailable')
         return
 
 
@@ -101,6 +125,7 @@ def login(request):
         if browser and request.POST.get('acknowledged') == 'yes':
             issue(request, browser)
             return redirect('board_verify')
+        record_stage('request_not_acknowledged')
         return render(request, 'portal/board_login.html', {'error': '안내를 확인한 뒤 다시 요청해 주세요.'}, status=400)
     if not request.session.get(BROWSER_KEY):
         request.session[BROWSER_KEY] = keyed(secrets.token_hex(32))
