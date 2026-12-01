@@ -222,6 +222,21 @@ class Post(models.Model):
     edited = models.BooleanField(default=False)
     def __str__(self): return self.title
 
+class PostComment(models.Model):
+    post = models.ForeignKey(Post, on_delete=models.PROTECT, related_name='comments')
+    member = models.ForeignKey(Member, on_delete=models.PROTECT)
+    author_name = models.CharField(max_length=80)
+    body = models.TextField()
+    hidden = models.BooleanField(default=False)
+    moderation_reason = models.TextField(blank=True)
+    deleted_at = models.DateTimeField(null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['created_at', 'pk']
+
+
 class Revision(models.Model):
     target = models.CharField(max_length=100)
     actor = models.CharField(max_length=100)
@@ -485,6 +500,7 @@ class PreparationComment(models.Model):
 
 class AccessApplication(models.Model):
     """An application never creates or matches a Member automatically."""
+    board_only = models.BooleanField(default=False, editable=False)
     name = models.CharField(max_length=80)
     phone = models.CharField(max_length=20)
     consent_version = models.CharField(max_length=40, editable=False)
@@ -504,7 +520,7 @@ class AccessApplication(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     def clean(self):
-        if self.approved and not (self.member_id and self.privacy_consent_at and self.religious_consent_at and self.transfer_consent_at and self.consent_version and self.policy_snapshot and self.roster_checked_at and self.roster_evidence.strip() and self.identity_checked_at and self.identity_evidence.strip() and not self.revoked_at):
+        if self.approved and not (self.member_id and self.privacy_consent_at and self.religious_consent_at and (self.board_only or self.transfer_consent_at) and self.consent_version and self.policy_snapshot and self.roster_checked_at and self.roster_evidence.strip() and self.identity_checked_at and self.identity_evidence.strip() and not self.revoked_at):
             raise ValidationError('동의·교인 대조·별도 본인 확인 기록과 기존 교인 연결이 모두 필요합니다.')
 
     def save(self, *args, **kwargs):

@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.forms import ModelForm
+from django.forms import CharField, DateTimeField, ModelForm
 from django.forms.models import BaseInlineFormSet
 from django.urls import path
 from django.shortcuts import get_object_or_404,render
@@ -191,6 +191,22 @@ class PostAdmin(TrackedAdmin):
     list_display=['title','author_name','hidden','created_at']
     def has_add_permission(self,request): return False
 
+@admin.register(PostComment)
+class PostCommentAdmin(PostAdmin):
+    fields = ['post', 'member', 'author_name', 'body', 'created_at', 'updated_at',
+              'deleted_at', 'hidden', 'moderation_reason']
+    readonly_fields = ['post', 'member', 'author_name', 'body', 'created_at', 'updated_at', 'deleted_at']
+    list_display = ['id', 'post', 'author_name', 'hidden', 'created_at']
+
+    def save_model(self, request, obj, form, change):
+        previous = PostComment.objects.get(pk=obj.pk)
+        Revision.objects.create(target=f'postcomment:{obj.pk}', actor=str(request.user.pk),
+                                body={'hidden': previous.hidden, 'moderation_reason': previous.moderation_reason})
+        obj.save(update_fields=['hidden', 'moderation_reason'])
+        Audit.objects.create(actor=str(request.user.pk), action='moderate', target=f'postcomment:{obj.pk}',
+                             reason=obj.moderation_reason)
+
+
 @admin.register(Request)
 class RequestAdmin(TrackedAdmin):
     readonly_fields=['member','kind','case','post','reading_key','comment','body','created_at']
@@ -328,12 +344,70 @@ class ProgressAdmin(TrackedAdmin):
 class RoadmapAdmin(TrackedAdmin):
     list_display = ['step', 'status', 'basis_on']
 
+class BoardApprovalForm(ModelForm):
+
+    privacy_received = DateTimeField(label='대화마당 개인정보 처리 동의를 받은 시각')
+    religious_received = DateTimeField(label='교인 정보 처리 동의를 받은 시각')
+    consent_evidence = CharField(label='실제 동의 확인 기록', help_text='동의 문서의 보관 위치나 내부 참조 번호를 기록합니다.')
+
+    def clean(self):
+        from django.conf import settings
+        from .access import OPERATOR_POLICY_FIELDS, POLICY_VERSION
+
+        data = super().clean()
+        member = data.get('member')
+        policy = {name: getattr(settings, name).strip() for name in OPERATOR_POLICY_FIELDS}
+        if not all(policy.values()):
+            raise ValidationError('대화마당 운영자 안내 설정을 먼저 완료하세요.')
+        if member and (not member.active or Member.objects.filter(active=True, phone=member.phone).count() != 1):
+            self.add_error('member', '활성 상태이며 전화번호가 유일한 명부를 선택하세요.')
+        for field in ('privacy_received', 'religious_received', 'roster_checked_at', 'identity_checked_at'):
+            value = data.get(field)
+            if not value or value > timezone.now():
+                self.add_error(field, '실제로 확인한 시각을 입력하세요.')
+        for field in ('roster_evidence', 'identity_evidence'):
+            if not data.get(field, '').strip():
+                self.add_error(field, '실제 확인 기록을 입력하세요.')
+        if member:
+            self.instance.board_only = True
+            self.instance.name = member.name
+            self.instance.phone = member.phone
+            self.instance.consent_version = POLICY_VERSION
+            self.instance.privacy_consent_at = data.get('privacy_received')
+            self.instance.religious_consent_at = data.get('religious_received')
+            self.instance.policy_snapshot = {
+                **policy, 'scope': 'member-board', 'consent_evidence': data.get('consent_evidence'),
+            }
+        return data
+
+
 @admin.register(AccessApplication)
 class ApplicationAdmin(TrackedAdmin):
     list_display = ['id', 'created_at', 'approved', 'revoked_at']
     readonly_fields = ['name', 'phone', 'consent_version', 'privacy_consent_at', 'religious_consent_at', 'transfer_consent_at', 'policy_snapshot', 'created_at']
-    def has_add_permission(self, request): return False
+    raw_id_fields = ['member']
+    add_fields = ('member', 'privacy_received', 'religious_received', 'consent_evidence',
+                  'roster_checked_at', 'roster_evidence', 'identity_checked_at', 'identity_evidence', 'approved')
+
+    def get_fields(self, request, obj=None):
+        return self.add_fields if obj is None else super().get_fields(request, obj)
+
+    def get_form(self, request, obj=None, **kwargs):
+        if obj is None:
+            kwargs.update(form=BoardApprovalForm)
+        return super().get_form(request, obj, **kwargs)
+
+    def get_readonly_fields(self, request, obj=None):
+        if obj and obj.board_only:
+            return (*self.readonly_fields, 'member', 'church_requested_at', 'church_result')
+        return self.readonly_fields
+
     def save_model(self, request, obj, form, change):
+        if not change:
+            obj.save()
+            Audit.objects.create(actor=str(request.user.pk), action='board_application_create',
+                                 target=f'accessapplication:{obj.pk}', reason='대화마당 동의·본인 확인 기록 등록')
+            return
         # Do not duplicate application PII in revision JSON; preserve safe state changes.
         old = AccessApplication.objects.get(pk=obj.pk)
         Revision.objects.create(target=f'accessapplication:{obj.pk}', actor=str(request.user.pk),
