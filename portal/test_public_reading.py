@@ -25,7 +25,7 @@ class PublicReadingTests(TestCase):
         home = self.client.get('/')
         self.assertEqual(home.content.count(b'class="timeline-card"'), 72)
         for text in ('공동 상황판', '해결 절차 로드맵'):
-            self.assertContains(home, text)
+            self.assertNotContains(home, text)
         for entry in entries:
             path = f'/cases/material/{entry["key"]}/'
             for _ in range(2):

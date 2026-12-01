@@ -52,6 +52,3 @@
 .registration-row-highlight .registration-track span { background: #16724f; }
 .registration-row-highlight .registration-value { font-weight: 700; }
 .registration-value small { display: block; font-size: .75rem; font-weight: 400; }
-
-#conversation p { overflow-wrap: anywhere; }
-#conversation a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
