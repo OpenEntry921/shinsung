@@ -47,7 +47,7 @@ def asset_url(logical):
         return ''
 
 
-def landing_context(entries, groups):
+def landing_context(entries):
     lookup = {e['key']: e for e in [*entries, *legacy_reading_entries()]}
     def related(keys):
         return [lookup[key] for key in keys]
@@ -57,19 +57,12 @@ def landing_context(entries, groups):
                        'url': asset_url('portal/videos/' + item['filename']),
                        'poster_url': asset_url('portal/videos/' + item['poster'])})
     issues = [dict(title=t, description=d, related=related(keys)) for t, d, keys in ISSUES]
-    # Published operator changes take precedence; defaults retain their historical
-    # basis dates and explicit editorial classification, never fabricated freshness.
-    records = [r for _, items in groups for r in items]
-    published = sorted((r for r in records if not r['is_default']),
-                       key=lambda r: (r['updated_at'], r['id']), reverse=True)
-    defaults = next(items for label, items in groups if label == '최근 업데이트')
-    recent = (published + [r for r in defaults if r['is_default']])[:3]
     maximum = max(count for _, count in ANNUAL_REGISTRATIONS if count is not None)
     registrations = [
         dict(year=year, count=count, width=round(100 * count / maximum) if count is not None else 0)
         for year, count in ANNUAL_REGISTRATIONS
     ]
-    return dict(home_videos=videos, home_issues=issues, recent_records=recent,
+    return dict(home_videos=videos, home_issues=issues,
                 show_business_number_card=settings.SHOW_BUSINESS_NUMBER_CARD,
                 annual_registrations=registrations,
                 registration_highlight_start=REGISTRATION_HIGHLIGHT_START,

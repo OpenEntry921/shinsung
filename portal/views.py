@@ -49,7 +49,6 @@ def admin_mfa(request):
 
 def cases(request):
     from .reading_registry import reading_entries
-    from .dashboard import dashboard_groups
     from django.db.models import Count
     counts = dict(CaseComment.objects.filter(hidden=False, deleted_at=None).values('reading_key').annotate(n=Count('pk')).values_list('reading_key', 'n')) if request.member else {}
     entries = reading_entries()
@@ -57,14 +56,17 @@ def cases(request):
     from .landing import landing_context
     from .fundraising import fundraising_context
     from .business_number import business_number_context
-    groups = dashboard_groups()
+    from .board_auth import board_member
+    conversation_member = (
+        request.member_board_enabled and not request.user.is_staff
+        and bool(request.member or board_member(request))
+    )
     return render(request, 'portal/cases.html', {
-        **landing_context(entries, groups),
+        **landing_context(entries),
         'fundraising': fundraising_context(),
         'business_number': business_number_context() if settings.SHOW_BUSINESS_NUMBER_CARD else None,
         'timeline_entries': entries,
-        'dashboard_groups': groups,
-        'roadmap': [(n, title, RoadmapStage.objects.filter(step=n).first()) for n, title in RoadmapStage.STEPS],
+        'conversation_member': conversation_member,
     })
 
 
@@ -121,7 +123,7 @@ def post_edit(request,pk=None):
             Revision.objects.create(target=f'post:{post.pk}',actor=str(request.member.pk),body={'title':old.title,'body':old.body}); obj.edited=True
         else: obj.member=request.member; obj.author_name=request.member.name
         obj.save(); return redirect('post',pk=obj.pk)
-    return render(request,'portal/form.html',{'form':form,'title':'실명 게시글 작성·수정','notice':'명부에 등록된 실명이 게시판에 표시됩니다.'})
+    return render(request,'portal/post_form.html', {'form': form, 'title': '실명 게시글 작성·수정'})
 @require_POST
 def post_delete(request,pk):
     post=get_object_or_404(Post,pk=pk,member=request.member,deleted_at=None)

@@ -24,7 +24,16 @@ document.querySelectorAll('[data-video-player]').forEach((player) => {
 // Opening a link to a disclosure works with direct URLs and back/forward too.
 function revealFragment() {
   if (!window.location.hash) return;
-  const target = document.getElementById(window.location.hash.slice(1));
+  const fragment = window.location.hash.slice(1);
+  if (['dashboard', 'dashboard-full', 'progress-details', 'roadmap', 'roadmap-full', 'roadmap-details'].includes(fragment)) {
+    const timeline = document.getElementById('timeline');
+    if (timeline) {
+      history.replaceState(history.state, '', '#timeline');
+      timeline.scrollIntoView();
+      return;
+    }
+  }
+  const target = document.getElementById(fragment);
   if (!target) return;
   const parents = [];
   for (let node = target; node; node = node.parentElement) {
