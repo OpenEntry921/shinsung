@@ -7,11 +7,11 @@
     max-width: 54rem;
     margin: 1.5rem 0;
     padding: clamp(1rem, 3vw, 1.75rem);
-    border: 1px solid #c2d2c9;
-    border-top: 4px solid #16724f;
+    border: 1px solid #c0cfe2;
+    border-top: 4px solid var(--accent);
     border-radius: .75rem;
-    background: #edf4ef;
-    color: #19392c;
+    background: #edf4fc;
+    color: #172d46;
 }
 .registration-chart h2 { margin: 0 0 .5rem; }
 .registration-headline {
@@ -22,7 +22,7 @@
     word-break: keep-all;
 }
 .registration-headline strong {
-    color: #126947;
+    color: var(--accent);
     font-size: clamp(2.6rem, 6vw, 4.5rem);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
@@ -35,7 +35,7 @@
 .landing .hero-actions a.secondary { color: var(--ink); }
 .registration-ministry { max-width: 42rem; margin: 1rem 0 0; line-height: 1.65; }
 .registration-details { margin-top: 1rem; }
-.registration-details summary { min-height: 44px; padding: .55rem 0; font-weight: 700; }
+.registration-details summary { min-height: 44px; padding: .55rem 0; font-weight: 700; color: var(--accent); }
 .landing .fundraising-links { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin: 1rem 0; }
 .registration-bars { display: grid; gap: .55rem; margin: 1rem 0; }
 .registration-row { display: grid; grid-template-columns: 3.75rem minmax(0, 1fr); gap: .75rem; align-items: center; }
@@ -47,8 +47,8 @@
     margin: 0;
     font-variant-numeric: tabular-nums;
 }
-.registration-track { height: .65rem; background: #d6e3d9; border-radius: 1rem; }
-.registration-track span { display: block; height: 100%; border-radius: inherit; background: #698278; }
-.registration-row-highlight .registration-track span { background: #16724f; }
+.registration-track { height: .65rem; background: #d4e0ee; border-radius: 1rem; }
+.registration-track span { display: block; height: 100%; border-radius: inherit; background: #5b7089; }
+.registration-row-highlight .registration-track span { background: var(--accent); }
 .registration-row-highlight .registration-value { font-weight: 700; }
 .registration-value small { display: block; font-size: .75rem; font-weight: 400; }

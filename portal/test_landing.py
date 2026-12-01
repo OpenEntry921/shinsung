@@ -37,7 +37,7 @@ class LandingTests(TestCase):
         for retired in ('신사모 첫 모임 ·', '오늘은 교회의', '/devotion/hymn-310/', '/devotion/acts-17-30-31/'):
             self.assertNotContains(response, retired)
         for anchor, label in (
-            ('fundraising', '모금 안내'), ('timeline', '시간순 사건 기록'),
+            ('fundraising', '모금 안내'), ('timeline', '시간순 사건 기록'), ('conversation', '게시판'),
         ):
             self.assertContains(response, f'href="#{anchor}">{label}</a>')
         self.assertContains(response, 'aria-label="신사모 홈"')

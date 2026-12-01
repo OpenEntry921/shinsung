@@ -65,13 +65,13 @@ fs.mkdirSync(artifacts, { recursive: true });
       await page.screenshot({ path: path.join(artifacts, `${width}-${ready ? 'ready' : 'pending'}-full.png`), fullPage: true });
       const initialMediaRequests = mediaRequests.length;
       const shortcuts = page.locator('.hero-actions');
-      for (const [label, hash] of [['모금 안내', 'fundraising'], ['시간순 사건 기록', 'timeline']]) {
+      for (const [label, hash] of [['모금 안내', 'fundraising'], ['시간순 사건 기록', 'timeline'], ['게시판', 'conversation']]) {
         await shortcuts.getByRole('link', { name: label, exact: true }).click();
         assert.equal(new URL(page.url()).hash, '#' + hash);
         assert.equal(await page.locator('#' + hash).isVisible(), true);
       }
       await page.goBack();
-      assert.equal(new URL(page.url()).hash, '#fundraising');
+      assert.equal(new URL(page.url()).hash, '#timeline');
       for (const hash of ['dashboard', 'roadmap', 'progress-details', 'roadmap-details', 'dashboard-full', 'roadmap-full']) {
         await page.goto(base + '/#' + hash);
         await page.waitForURL(base + '/#timeline');
