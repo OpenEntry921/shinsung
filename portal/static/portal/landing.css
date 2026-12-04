@@ -106,3 +106,12 @@
 @media (max-width: 600px) {
     .landing .home-plans-grid { grid-template-columns: 1fr; }
 }
+
+.landing .home-bylaws {
+    margin: 0 0 1.5rem;
+    border-top: 4px solid var(--accent);
+    background: #eef3ff;
+}
+.landing .home-bylaws h2 { margin: 0 0 .5rem; line-height: 1.4; }
+.landing .home-bylaws-links { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
+.landing .home-bylaws-links a { padding-block: .4rem; font-weight: 650; word-break: keep-all; }
