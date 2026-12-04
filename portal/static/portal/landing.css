@@ -62,7 +62,6 @@
     font-size: .9375rem;
     word-break: keep-all;
 }
-.landing .home-stories,
 .landing .home-plans-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -70,16 +69,11 @@
 }
 .landing .home-story {
     padding: clamp(1.25rem, 3vw, 2rem);
-    border: 1px solid #decabb;
-    border-top: 4px solid #955c42;
+    border: 1px solid #e1d2ae;
+    border-top: 4px solid #8a6631;
     border-radius: 12px;
-    background: #fbefe5;
-    color: #38291f;
-}
-.landing .home-story-welcome {
-    border-color: #e1d2ae;
-    border-top-color: #8a6631;
     background: #fcf4df;
+    color: #38291f;
 }
 .landing .home-story h2,
 .landing .home-plans h2 {
@@ -94,7 +88,7 @@
     line-height: 1.75;
     word-break: keep-all;
 }
-.landing .home-story p:last-child { margin-bottom: 0; }
+.landing .home-story p { max-width: 48em; }
 .landing .home-plans {
     margin-block: clamp(1.5rem, 4vw, 3rem);
     padding: clamp(1.25rem, 3vw, 2rem);
@@ -110,6 +104,5 @@
 .landing .home-plans h3 { margin: 0 0 .5rem; }
 .landing .home-plans ul { padding-inline-start: 1.3rem; }
 @media (max-width: 600px) {
-    .landing .home-stories,
     .landing .home-plans-grid { grid-template-columns: 1fr; }
 }
