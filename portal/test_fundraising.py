@@ -68,7 +68,7 @@ class FundraisingTests(TestCase):
             self.assertNotIn(private, html)
         self.assertEqual(response['X-Robots-Tag'], 'noindex, nofollow')
         self.assertEqual(html.count('class="timeline-card"'), 72)
-        self.assertEqual(html.count('<video '), 3)
+        self.assertNotIn('<video ', html)
 
     def test_confirmed_account_is_public_only_in_the_fundraising_section(self):
         response = self.client.get('/')
