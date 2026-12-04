@@ -44,16 +44,16 @@ class LandingTests(TestCase):
         self.assertContains(response, '<footer><p><strong>신사모</strong>')
         self.assertContains(response, '교인들이 자발적으로 운영하는 독립 사이트')
         self.assertContains(response, '교회의 공식 홈페이지나 교단의 공식 판단 기관이 아닙니다.')
-        self.assertContains(response, '영상 준비 중', count=3)
+        self.assertNotContains(response, '영상 준비 중')
         self.assertNotContains(response, '<video')
         self.assertNotContains(response, '<source')
         for private in ('/prepare', '/login/', '/apply/', '/posts/', '/requests/', 'name="phone"', '의견 등록'):
             self.assertNotIn(private, html)
         self.assertEqual(response['X-Robots-Tag'], 'noindex, nofollow')
         self.assertIn("default-src 'self'", response['Content-Security-Policy'])
-        for anchor in ('videos', 'issues', 'timeline', 'conversation'):
+        for anchor in ('issues', 'timeline', 'conversation'):
             self.assertEqual(html.count(f'id="{anchor}"'), 1)
-        order = ('hero-title', 'issues', 'registration-title', 'videos', 'fundraising', 'timeline', 'conversation')
+        order = ('hero-title', 'issues', 'registration-title', 'fundraising', 'timeline', 'conversation')
         positions = [html.index(f'id="{anchor}"') for anchor in order]
         self.assertEqual(positions, sorted(positions))
         self.assertContains(response, 'class="issue-row"', count=5)
@@ -107,35 +107,22 @@ class LandingTests(TestCase):
             [(2020, 3), (2021, 2), (2022, 2), (2023, 24), (2024, 82), (2025, 62), (2026, 46)],
         )
 
-    def test_local_media_presence_and_missing_poster_do_not_break_home(self):
+    def test_local_media_and_poster_are_not_embedded_on_home(self):
         with TemporaryDirectory() as directory, self.settings(
             STATICFILES_DIRS=[directory],
             STATICFILES_FINDERS=['django.contrib.staticfiles.finders.FileSystemFinder'],
             STORAGES={'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
                       'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'}},
-            STATIC_ROOT=directory + '/collected',
         ):
-            (Path(directory) / 'collected').mkdir()
-            folder = Path(directory) / 'portal/videos'; folder.mkdir(parents=True)
+            folder = Path(directory) / 'portal/videos'
+            folder.mkdir(parents=True)
             first = VIDEOS[0]
             (folder / first['filename']).write_bytes(b'synthetic-media-placeholder-not-playable')
-            html = self.client.get('/').content.decode()
-            self.assertEqual(html.count('<video '), 1)
-            self.assertEqual(html.count('영상 준비 중'), 2)
-            self.assertIn('controls playsinline preload="none"', html)
-            self.assertNotIn(' autoplay', html)
-            self.assertNotIn(' poster=', html)
-            # Evidence images elsewhere do not supply a missing video poster.
-            video_grid = html.split('<div class="video-grid">', 1)[1].split('<section class="landing-section"', 1)[0]
-            self.assertNotIn('<img ', video_grid)
             (folder / first['poster']).write_bytes(b'synthetic-poster-placeholder')
-            self.assertContains(self.client.get('/'), 'poster="/static/portal/videos/authority-and-responsibility.jpg"')
-            (folder / first['filename']).unlink()
-            html = self.client.get('/').content.decode()
-            self.assertNotIn('<video ', html)
-            self.assertIn('영상 준비 중', html)
-            # A poster alone does not turn a missing film into a broken player.
-            self.assertIn('alt="권한에 책임이 뒤따릅니다 영상 표지"', html)
+            response = self.client.get('/')
+            self.assertNotContains(response, '<video')
+            self.assertNotContains(response, 'id="videos"')
+            self.assertNotContains(response, '/static/portal/videos/')
 
     def test_uncollected_manifest_entry_falls_back_to_pending(self):
         from unittest.mock import patch
@@ -150,7 +137,7 @@ class LandingTests(TestCase):
         ):
             response = self.client.get('/')
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, '영상 준비 중', count=3)
+        self.assertNotContains(response, '영상 준비 중')
         self.assertNotContains(response, '<video')
 
     def test_related_links_are_grounded_in_existing_records(self):
@@ -163,7 +150,7 @@ class LandingTests(TestCase):
                 self.assertEqual(target.status_code, 200)
                 self.assertContains(target, entry['key'])
 
-    def test_three_real_videos_preserve_uploads_and_activate_the_right_cards(self):
+    def test_three_real_videos_preserve_original_assets(self):
         expected = (
             ('questions', 'authority-and-responsibility.mp4', '권한에 책임이 뒤따릅니다',
              'd68992e2ac642092dee5deca8a167fc41f9509f523a678d8d1a24afc72cc2ae1'),
@@ -173,9 +160,8 @@ class LandingTests(TestCase):
              '4f4a5b2d377e129ee05d8cd009c97b0d60db2cc846dbab6c643d2fa952c450ae'),
         )
         response = self.client.get('/')
-        self.assertContains(response, '<video ', count=3)
+        self.assertNotContains(response, '<video ')
         self.assertNotContains(response, '영상 준비 중')
-        self.assertContains(response, 'controls playsinline preload="none"', count=3)
         self.assertNotContains(response, ' autoplay')
         videos = response.context['home_videos']
         for item, (key, filename, title, digest) in zip(videos, expected):

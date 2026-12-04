@@ -38,7 +38,7 @@ class BusinessNumberTests(TestCase):
         self.assertLess(html.index('class="business-number-card"'), html.index('id="issues"'))
         self.assertLess(html.index('class="business-number-card"'), html.index('class="timeline"'))
         self.assertEqual(html.count('class="timeline-card"'), 72)
-        self.assertEqual(html.count('<video '), 3)
+        self.assertNotIn('<video ', html)
         self.assertIn('id="fundraising"', html)
         self.assertNotIn('/prepare', html)
         self.assertEqual(response['X-Robots-Tag'], 'noindex, nofollow')

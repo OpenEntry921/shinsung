@@ -33,7 +33,6 @@
 .landing .hero-actions { margin-top: 1.5rem; gap: .75rem; }
 .landing .hero-actions a.button { text-decoration: none; color: #fff; }
 .landing .hero-actions a.secondary { color: var(--ink); }
-.registration-ministry { max-width: 42rem; margin: 1rem 0 0; line-height: 1.65; }
 .registration-details { margin-top: 1rem; }
 .registration-details summary { min-height: 44px; padding: .55rem 0; font-weight: 700; }
 .landing .fundraising-links { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin: 1rem 0; }
@@ -52,3 +51,65 @@
 .registration-row-highlight .registration-track span { background: #16724f; }
 .registration-row-highlight .registration-value { font-weight: 700; }
 .registration-value small { display: block; font-size: .75rem; font-weight: 400; }
+
+.landing .hero { padding-block: clamp(2rem, 5vw, 4rem) 2rem; }
+.landing .hero h1 { margin-bottom: .65rem; }
+.landing .hero-description { max-width: 36em; word-break: keep-all; }
+.landing .home-board-link { background: #19483d; border-color: #19483d; }
+.landing .home-board-note {
+    margin: .75rem 0 0;
+    color: var(--muted);
+    font-size: .9375rem;
+    word-break: keep-all;
+}
+.landing .home-stories,
+.landing .home-plans-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(.9rem, 2vw, 1.5rem);
+}
+.landing .home-story {
+    padding: clamp(1.25rem, 3vw, 2rem);
+    border: 1px solid #decabb;
+    border-top: 4px solid #955c42;
+    border-radius: 12px;
+    background: #fbefe5;
+    color: #38291f;
+}
+.landing .home-story-welcome {
+    border-color: #e1d2ae;
+    border-top-color: #8a6631;
+    background: #fcf4df;
+}
+.landing .home-story h2,
+.landing .home-plans h2 {
+    font-size: clamp(1.4rem, 3vw, 1.875rem);
+    line-height: 1.35;
+    margin: 0 0 .75rem;
+}
+.landing .home-story p,
+.landing .home-plans p,
+.landing .home-plans ul {
+    margin: 0 0 .75rem;
+    line-height: 1.75;
+    word-break: keep-all;
+}
+.landing .home-story p:last-child { margin-bottom: 0; }
+.landing .home-plans {
+    margin-block: clamp(1.5rem, 4vw, 3rem);
+    padding: clamp(1.25rem, 3vw, 2rem);
+    border: 1px solid #cbd8cf;
+    border-radius: 12px;
+    background: #edf4ef;
+    color: #19392c;
+}
+.landing .home-plans-grid > div {
+    padding-top: .75rem;
+    border-top: 1px solid #b5c8bc;
+}
+.landing .home-plans h3 { margin: 0 0 .5rem; }
+.landing .home-plans ul { padding-inline-start: 1.3rem; }
+@media (max-width: 600px) {
+    .landing .home-stories,
+    .landing .home-plans-grid { grid-template-columns: 1fr; }
+}
