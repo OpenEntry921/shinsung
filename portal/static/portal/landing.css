@@ -55,6 +55,7 @@
 .landing .hero { padding-block: clamp(2rem, 5vw, 4rem) 2rem; }
 .landing .hero h1 { margin-bottom: .65rem; }
 .landing .hero-description { max-width: 36em; word-break: keep-all; }
+.landing .home-fundraising-link { align-self: center; padding: .5rem 0; font-weight: 650; }
 .landing .home-board-link { background: #19483d; border-color: #19483d; }
 .landing .home-board-note {
     margin: .75rem 0 0;
@@ -67,13 +68,10 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: clamp(.9rem, 2vw, 1.5rem);
 }
-.landing .home-story {
-    padding: clamp(1.25rem, 3vw, 2rem);
-    border: 1px solid #e1d2ae;
-    border-top: 4px solid #8a6631;
-    border-radius: 12px;
-    background: #fcf4df;
-    color: #38291f;
+.landing .home-story,
+.landing .home-plans {
+    padding-block: clamp(1.25rem, 3vw, 2rem);
+    border-top: 1px solid var(--line);
 }
 .landing .home-story h2,
 .landing .home-plans h2 {
@@ -89,21 +87,20 @@
     word-break: keep-all;
 }
 .landing .home-story p { max-width: 48em; }
-.landing .home-plans {
-    margin-block: clamp(1.5rem, 4vw, 3rem);
-    padding: clamp(1.25rem, 3vw, 2rem);
-    border: 1px solid #cbd8cf;
-    border-radius: 12px;
-    background: #edf4ef;
-    color: #19392c;
-}
 .landing .home-plans-grid > div {
     padding-top: .75rem;
-    border-top: 1px solid #b5c8bc;
+    border-top: 1px solid var(--line);
 }
 .landing .home-plans h3 { margin: 0 0 .5rem; }
 .landing .home-plans ul { padding-inline-start: 1.3rem; }
 @media (max-width: 600px) {
+    .landing .hero { padding-block: 1.25rem 1.5rem; }
+    .landing .hero h1 { margin-bottom: .3rem; }
+    .landing .hero-subtitle { margin-bottom: .5rem; }
+    .landing .hero-description { line-height: 1.65; }
+    .landing .hero-actions { flex-direction: row; align-items: center; margin-top: 1rem; gap: .5rem .75rem; }
+    .landing .hero-actions .button { padding-inline: .75rem; }
+    .landing .home-bylaws-links { flex-direction: column; align-items: flex-start; }
     .landing .home-plans-grid { grid-template-columns: 1fr; }
 }
 

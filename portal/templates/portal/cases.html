@@ -18,8 +18,8 @@
 {% else %}
 <a class="button home-board-link" href="#conversation">교인 질문 게시판</a>
 {% endif %}
-<a class="button secondary" href="#fundraising">모금 안내</a>
 <a class="button secondary" href="#timeline">시간순 사건 기록</a>
+<a class="home-fundraising-link" href="#fundraising">모금 안내</a>
 </nav>
 {% if request.member_board_enabled %}
 <p class="home-board-note">게시판은 이용 승인을 받고 휴대전화 문자 인증을 마친 교인이 참여할 수 있습니다.</p>
@@ -35,12 +35,6 @@
     <a href="{% url 'church_bylaws' %}#finance-guide">재정 자료 요청 근거 보기</a>
     <a href="{% url 'church_bylaws' %}#appointments-guide">제직회 임원 등 임명 근거 보기</a>
   </div>
-</section>
-
-<section class="home-story" aria-labelledby="home-welcome">
-  <h2 id="home-welcome">새가족 이야기</h2>
-  <p>코로나19 이후 일상이 회복되면서 교회에 새로 등록한 새가족이 늘었습니다. 그 과정에는 새가족을 따뜻하게 맞이하고 이웃과 만나는 자리를 꾸준히 마련해 온 목사님과 교역자들의 헌신이 있었습니다. 새가족이 교회에 첫발을 내딛는 데 마음을 써 주신 분들께 감사드립니다.</p>
-  <a href="#registration-title">새가족 등록 현황 보기</a>
 </section>
 
 <section class="home-plans" aria-labelledby="home-plans-title">
@@ -60,6 +54,12 @@
       <a href="{% url 'policy' %}">운영 안내 보기</a>
     </div>
   </div>
+</section>
+
+<section class="home-story" aria-labelledby="home-welcome">
+  <h2 id="home-welcome">새가족 이야기</h2>
+  <p>코로나19 이후 일상이 회복되면서 교회에 새로 등록한 새가족이 늘었습니다. 그 과정에는 새가족을 따뜻하게 맞이하고 이웃과 만나는 자리를 꾸준히 마련해 온 목사님과 교역자들의 헌신이 있었습니다. 새가족이 교회에 첫발을 내딛는 데 마음을 써 주신 분들께 감사드립니다.</p>
+  <a href="#registration-title">새가족 등록 현황 보기</a>
 </section>
 
 <section class="landing-section" aria-labelledby="issues">
