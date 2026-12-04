@@ -34,7 +34,7 @@
 .landing .hero-actions a.button { text-decoration: none; color: #fff; }
 .landing .hero-actions a.secondary { color: var(--ink); }
 .registration-details { margin-top: 1rem; }
-.registration-details summary { min-height: 44px; padding: .55rem 0; font-weight: 700; }
+.registration-details summary { color: var(--accent); min-height: 44px; padding: .55rem 0; font-weight: 700; }
 .landing .fundraising-links { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin: 1rem 0; }
 .registration-bars { display: grid; gap: .55rem; margin: 1rem 0; }
 .registration-row { display: grid; grid-template-columns: 3.75rem minmax(0, 1fr); gap: .75rem; align-items: center; }
