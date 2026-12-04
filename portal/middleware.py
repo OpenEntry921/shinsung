@@ -26,7 +26,7 @@ def public_read(request):
     except Resolver404:
         return False
     return match.url_name in ('cases', 'legacy_cases', 'case', 'fixed_case', 'policy', 'health', 'business_number_evidence',
-        'devotion_hymn', 'devotion_acts') or (
+        'devotion_hymn', 'devotion_acts', 'church_bylaws') or (
         match.url_name == 'document' and match.kwargs['kind'] == 'reading'
     )
 

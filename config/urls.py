@@ -11,6 +11,7 @@ from portal import appeals as a
 urlpatterns=[
  path('board/auth/', board_auth.login, name='board_login'),
  path('board/verify/', board_auth.verify, name='board_verify'),
+ path('church-bylaws/', TemplateView.as_view(template_name='portal/church_bylaws.html'), name='church_bylaws'),
  path('devotion/hymn-310/', TemplateView.as_view(template_name='portal/devotion_hymn.html'), name='devotion_hymn'),
  path('devotion/acts-17-30-31/', TemplateView.as_view(template_name='portal/devotion_acts.html'), name='devotion_acts'),
  path('business-number-evidence/<str:filename>/', business_number_evidence, name='business_number_evidence'),
