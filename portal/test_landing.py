@@ -51,16 +51,16 @@ class LandingTests(TestCase):
             self.assertNotIn(private, html)
         self.assertEqual(response['X-Robots-Tag'], 'noindex, nofollow')
         self.assertIn("default-src 'self'", response['Content-Security-Policy'])
-        for anchor in ('issues', 'timeline', 'conversation'):
+        for anchor in ('issues', 'timeline'):
             self.assertEqual(html.count(f'id="{anchor}"'), 1)
-        order = ('hero-title', 'issues', 'registration-title', 'fundraising', 'timeline', 'conversation')
+        order = ('hero-title', 'issues', 'registration-title', 'fundraising', 'timeline')
         positions = [html.index(f'id="{anchor}"') for anchor in order]
         self.assertEqual(positions, sorted(positions))
         self.assertContains(response, 'class="issue-row"', count=5)
         for retired in ('공동 상황판', '회복을 향한 과정', '해결 절차 로드맵', '현재 진행 상황', '/#dashboard'):
             self.assertNotContains(response, retired)
-        self.assertContains(response, '신사모 대화마당')
-        self.assertContains(response, '현재 이용 준비 중입니다')
+        self.assertNotContains(response, '신사모 대화마당')
+        self.assertNotContains(response, '교인 질문 게시판')
         parser = Links(); parser.feed(html)
         self.assertEqual(parser.links, [f'/cases/material/{e["key"]}/' for e in reading_entries()])
         self.assertEqual(len(set(parser.links)), 72)

@@ -202,3 +202,33 @@ class BoardUnavailableTests(TestCase):
         self.assertIsNone(post.deleted_at)
         self.assertFalse(Challenge.objects.exists())
         self.assertNotIn('board_identity', self.client.session)
+
+
+    @override_settings(PUBLIC_READ_ONLY=True, MEMBER_BOARD_ENABLED=True)
+    def test_public_read_only_blocks_old_sessions_and_static_reels(self):
+        from .testing import member_session
+
+        member = Member.objects.create(name='가상 교인', phone='01000000001', synthetic=True)
+        previous_member = Client()
+        member_session(previous_member, member)
+        session = previous_member.session
+        session['board_identity'] = [str(member.pk), member.session_version, 4102444800]
+        session.save()
+        with patch('portal.board_auth.send_sms') as sender:
+            for client in (self.client, previous_member):
+                for path in ('/', '/church-bylaws/', '/cases/material/E01/', '/policy/'):
+                    response = client.get(path)
+                    self.assertEqual(response.status_code, 200)
+                    for fragment in ('/board/auth/', '신사모 대화마당', '<video', '의견 등록'):
+                        self.assertNotContains(response, fragment)
+                for path in (LOGIN, VERIFY, '/posts/', '/posts/1/comments/'):
+                    self.assertEqual(client.get(path).status_code, 503)
+                    self.assertEqual(client.post(path).status_code, 503)
+                for path in ('/comments/E01/', '/comment-link/1/', '/requests/'):
+                    self.assertEqual(client.post(path).status_code, 403)
+                for filename in ('daily-participation.mp4', 'daily-participation.jpg',
+                                 'daily-participation.abcdef012345.mp4'):
+                    response = client.get('/static/portal/videos/' + filename)
+                    self.assertEqual(response.status_code, 404)
+                    self.assertEqual(response['Cache-Control'], 'no-store')
+            sender.assert_not_called()

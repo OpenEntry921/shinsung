@@ -1,3 +1,5 @@
+from posixpath import normpath
+
 from django.shortcuts import redirect, render
 from django.conf import settings
 from django.http import HttpResponseForbidden, HttpResponseNotFound
@@ -32,13 +34,16 @@ def public_read(request):
 
 
 class RetiredEvidenceStaticMiddleware:
-    """Block legacy evidence URLs even if old collected copies still exist."""
+    """Block retired static URLs before WhiteNoise can serve collected copies."""
 
     def __init__(self, get_response):
         self.get_response = get_response
 
     def __call__(self, request):
-        if request.path_info.startswith(f"{settings.STATIC_URL}portal/business-number/"):
+        path = normpath(request.path_info)
+        retired_evidence = path.startswith(f"{settings.STATIC_URL}portal/business-number/")
+        retired_reel = settings.PUBLIC_READ_ONLY and path.startswith(f"{settings.STATIC_URL}portal/videos/")
+        if retired_evidence or retired_reel:
             response = HttpResponseNotFound()
             response['Cache-Control'] = 'no-store'
             return response
@@ -57,17 +62,21 @@ class AccessMiddleware:
         return response
     def authorize(self,request):
         request.member = None
-        request.member_board_enabled = settings.MEMBER_BOARD_ENABLED
+        request.member_board_enabled = settings.MEMBER_BOARD_ENABLED and not settings.PUBLIC_READ_ONLY
         path = request.path_info
         board_auth_path = path in ('/board/auth/', '/board/verify/')
         board_posts_path = path == '/posts' or path.startswith('/posts/')
         if not request.member_board_enabled and (board_auth_path or board_posts_path):
             return render(request, 'portal/board_unavailable.html', status=503)
+        if settings.PUBLIC_READ_ONLY and (
+            path.rstrip('/') == '/requests' or path.startswith(('/comments/', '/comment-link/'))
+        ):
+            return HttpResponseForbidden('현재는 공개 자료 열람만 제공됩니다.')
         # The temporary preparation login is isolated from member authentication.
         # Every preparation view performs its own session check, including writes.
         if request.path == '/prepare' or request.path.startswith('/prepare/'):
             return self.get_response(request)
-        mid=request.session.get('member_id')
+        mid = None if settings.PUBLIC_READ_ONLY else request.session.get('member_id')
         if mid:
             try:
                 member=Member.objects.filter(pk=mid,active=True).first()
